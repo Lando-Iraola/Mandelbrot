@@ -2,38 +2,29 @@ package main
 
 import (
 	"fmt"
-	"image"
-	"image/png"
 	"math"
 	"os"
+
+	term "golang.org/x/term"
 )
 
 func main() {
-	asd := mand(1080, 1920)
-	i := image.NewRGBA(image.Rectangle{Min: image.Point{X: 0, Y: 0}, Max: image.Point{X: 1920, Y: 1080}})
-	for r := range len(asd) {
-		for c := range len(asd[r]) {
-			if asd[r][c] == 1 {
-				i.Pix[(r*(len(asd[0]))+c)*4+0] = 255
-				i.Pix[(r*(len(asd[0]))+c)*4+1] = 255
-				i.Pix[(r*(len(asd[0]))+c)*4+2] = 255
-			} else {
-				i.Pix[(r*(len(asd[0]))+c)*4+0] = 0
-				i.Pix[(r*(len(asd[0]))+c)*4+1] = 0
-				i.Pix[(r*(len(asd[0]))+c)*4+2] = 0
-			}
-			i.Pix[(r*(len(asd[0]))+c)*4+3] = 255
-		}
-	}
-	f, err := os.Create("./black.png")
+	width, height, err := term.GetSize(int(os.Stdout.Fd()))
 	if err != nil {
 		return
 	}
-	defer f.Close()
-	png.Encode(f, i)
-
-	fmt.Println(asd)
-
+	asd := mand(height, width)
+	for r := range len(asd) {
+		text := ""
+		for c := range len(asd[0]) {
+			if asd[r][c] == 0 {
+				text += " "
+			} else {
+				text += "#"
+			}
+		}
+		fmt.Println(text)
+	}
 }
 
 func mand(rows, cols int) [][]float64 {
@@ -47,7 +38,7 @@ func mand(rows, cols int) [][]float64 {
 	const centerV = 0
 	const bottom = centerV - (heightMax / 2)
 	const top = centerV + (heightMax / 2)
-	var aspectRatio float64 = float64(cols) / float64(rows)
+	var aspectRatio float64 = (float64(cols) / float64(rows)) * 2
 	var mathWindowWith float64 = heightMax * aspectRatio
 	var left = centerW - (mathWindowWith / 2)
 	var right = centerW + (mathWindowWith / 2)
