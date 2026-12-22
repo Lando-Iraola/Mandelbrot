@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"runtime"
 	"sync"
 
 	"log"
@@ -80,30 +81,19 @@ func mand(width, height, limit int) []int {
 	var left = centerW - (mathWindowWith / 2)
 	var right = centerW + (mathWindowWith / 2)
 
-	workers := 6
+	workers := runtime.NumCPU()
 	var wg sync.WaitGroup
-	fractionWidth := width / workers
 	fractionHeight := height / workers
 	for i := range workers {
 		wg.Add(1)
-		widthToWork := (fractionWidth * i) + fractionWidth
-		if widthToWork > width {
-			widthToWork = width
-		}
 		heightToWork := (fractionHeight * i) + fractionHeight
 		if heightToWork > height {
 			heightToWork = height
 		}
 
-		go func(id, fW, fH int) {
+		go func(id, fH int) {
 			defer wg.Done()
-			start := (fractionWidth * (id - 1)) + fractionWidth
-			if start < 0 {
-				start = 0
-			}
-			if start > width {
-				start = width
-			}
+
 			vstart := (fractionHeight * (id - 1)) + fractionHeight
 			if vstart < 0 {
 				vstart = 0
@@ -113,7 +103,7 @@ func mand(width, height, limit int) []int {
 			}
 
 			for row := vstart; row < fH; row++ {
-				for col := start; col < fW; col++ {
+				for col := range width {
 
 					var horizontal float64 = left + (float64(col)/float64(width-1))*(right-left)
 					var vertical float64 = bottom + (float64(row)/float64(height-1))*(top-bottom)
@@ -137,7 +127,7 @@ func mand(width, height, limit int) []int {
 				}
 			}
 
-		}(i, widthToWork, heightToWork)
+		}(i, heightToWork)
 	}
 	wg.Wait()
 
