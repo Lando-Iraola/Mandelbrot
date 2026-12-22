@@ -1,18 +1,30 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"math"
+	"runtime"
+	"sync"
 
 	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
-type Game struct{}
+type Game struct {
+	limit int
+}
 
 func (g *Game) Update() error {
+	if ebiten.IsKeyPressed(ebiten.KeyArrowUp) && g.limit < 300 {
+		g.limit++
+	}
+	if ebiten.IsKeyPressed(ebiten.KeyArrowDown) && g.limit > 0 {
+		g.limit--
+	}
 	return nil
 }
 
@@ -20,7 +32,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	screen.Fill(color.RGBA{0xff, 0, 0, 0xff})
 	width := screen.Bounds().Dx()
 	height := screen.Bounds().Dy()
-	mandelbrot := mand(width, height)
+	mandelbrot := mand(width, height, g.limit)
 	i := image.NewRGBA(image.Rectangle{Min: image.Point{X: 0, Y: 0}, Max: image.Point{X: width, Y: height}})
 	for r := range height {
 		for c := range width {
@@ -38,7 +50,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	}
 
 	ei := ebiten.NewImageFromImage(i)
+
 	screen.DrawImage(ei, nil)
+	msg := fmt.Sprintf("FPS: %0.2f\nTPS: %0.2f", ebiten.ActualFPS(), ebiten.ActualTPS())
+	ebitenutil.DebugPrint(screen, msg)
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
@@ -48,12 +63,12 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeigh
 func main() {
 	ebiten.SetWindowSize(640, 480)
 	ebiten.SetWindowTitle("Hello, World!")
-	if err := ebiten.RunGame(&Game{}); err != nil {
+	if err := ebiten.RunGame(&Game{limit: 200}); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func mand(width, height int) []int {
+func mand(width, height, limit int) []int {
 	mset := make([]int, width*height)
 
 	const heightMax float64 = 2.4
@@ -66,29 +81,42 @@ func mand(width, height int) []int {
 	var left = centerW - (mathWindowWith / 2)
 	var right = centerW + (mathWindowWith / 2)
 
-	for row := range height {
-		for col := range width {
-			var horizontal float64 = left + (float64(col)/float64(width-1))*(right-left)
-			var vertical float64 = bottom + (float64(row)/float64(height-1))*(top-bottom)
-			var zr float64 = 0
-			var zi float64 = 0
+	workers := runtime.NumCPU()
+	var wg sync.WaitGroup
+	fractionWidth := width / workers
+	fractionHeight := height / workers
+	for i := range workers {
+		wg.Add(1)
 
-			for n := range 200 {
-				zrn := math.Pow(zr, 2) - math.Pow(zi, 2) + horizontal
-				zi = 2*zr*zi + vertical
-				zr = zrn
-				if math.Pow(zr, 2)+math.Pow(zi, 2) > 4 {
-					mset[row*width+col] = 0
-					break
-				}
+		go func(id, fW, fH int) {
+			defer wg.Done()
+			for row := range fH {
+				for col := range fW {
+					var horizontal float64 = left + (float64(col)/float64(width-1))*(right-left)
+					var vertical float64 = bottom + (float64(row)/float64(height-1))*(top-bottom)
+					var zr float64 = 0
+					var zi float64 = 0
 
-				if n == 199 {
-					mset[row*width+col] = 1
-					break
+					for n := range limit {
+						zrn := math.Pow(zr, 2) - math.Pow(zi, 2) + horizontal
+						zi = 2*zr*zi + vertical
+						zr = zrn
+						if math.Pow(zr, 2)+math.Pow(zi, 2) > 4 {
+							mset[row*width+col] = 0
+							break
+						}
+
+						if n == limit-1 {
+							mset[row*width+col] = 1
+							break
+						}
+					}
 				}
 			}
-		}
+			fmt.Printf("Workers: %v, Width: %v, Width fraction: %v\n", workers, width, fW)
+		}(i, (fractionWidth*i)+fractionWidth, (fractionHeight*i)+fractionHeight)
 	}
+	wg.Wait()
 
 	return mset
 }
