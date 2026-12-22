@@ -1,12 +1,13 @@
 package main
 
 import (
+	"image"
+	"image/color"
 	"math"
 
 	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
 type Game struct{}
@@ -16,7 +17,28 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	ebitenutil.DebugPrint(screen, "Hello, World!")
+	screen.Fill(color.RGBA{0xff, 0, 0, 0xff})
+	width := screen.Bounds().Dx()
+	height := screen.Bounds().Dy()
+	mandelbrot := mand(width, height)
+	i := image.NewRGBA(image.Rectangle{Min: image.Point{X: 0, Y: 0}, Max: image.Point{X: width, Y: height}})
+	for r := range height {
+		for c := range width {
+			if mandelbrot[r*width+c] == 1 {
+				i.Pix[(r*width+c)*4+0] = 255
+				i.Pix[(r*width+c)*4+1] = 255
+				i.Pix[(r*width+c)*4+2] = 255
+			} else {
+				i.Pix[(r*width+c)*4+0] = 0
+				i.Pix[(r*width+c)*4+1] = 0
+				i.Pix[(r*width+c)*4+2] = 0
+			}
+			i.Pix[(r*width+c)*4+3] = 255
+		}
+	}
+
+	ei := ebiten.NewImageFromImage(i)
+	screen.DrawImage(ei, nil)
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
