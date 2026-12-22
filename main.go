@@ -1,59 +1,34 @@
 package main
 
 import (
-	"fmt"
-	"image"
-	"image/png"
 	"math"
-	"os"
 
-	"golang.org/x/term"
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
+type Game struct{}
+
+func (g *Game) Update() error {
+	return nil
+}
+
+func (g *Game) Draw(screen *ebiten.Image) {
+	ebitenutil.DebugPrint(screen, "Hello, World!")
+}
+
+func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
+	return 320, 240
+}
+
 func main() {
-	width, height, err := term.GetSize(int(os.Stdout.Fd()))
-	if err != nil {
-		return
+	ebiten.SetWindowSize(640, 480)
+	ebiten.SetWindowTitle("Hello, World!")
+	if err := ebiten.RunGame(&Game{}); err != nil {
+		log.Fatal(err)
 	}
-	asd := mand(width, height)
-	text := ""
-
-	for row := range height {
-		for col := range width {
-			if col == width-1 {
-				fmt.Println(text)
-				text = ""
-			}
-
-			if asd[row*width+col] == 1 {
-				text += "#"
-			} else {
-				text += " "
-			}
-		}
-	}
-
-	i := image.NewRGBA(image.Rectangle{Min: image.Point{X: 0, Y: 0}, Max: image.Point{X: width, Y: height}})
-	for r := range height {
-		for c := range width {
-			if asd[r*width+c] == 1 {
-				i.Pix[(r*width+c)*4+0] = 255
-				i.Pix[(r*width+c)*4+1] = 255
-				i.Pix[(r*width+c)*4+2] = 255
-			} else {
-				i.Pix[(r*width+c)*4+0] = 0
-				i.Pix[(r*width+c)*4+1] = 0
-				i.Pix[(r*width+c)*4+2] = 0
-			}
-			i.Pix[(r*width+c)*4+3] = 255
-		}
-	}
-	f, err := os.Create("./black.png")
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	png.Encode(f, i)
 }
 
 func mand(width, height int) []int {
