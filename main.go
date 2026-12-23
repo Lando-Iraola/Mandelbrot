@@ -22,18 +22,25 @@ type Game struct {
 }
 
 func (g *Game) Update() error {
-	if ebiten.IsKeyPressed(ebiten.KeyA) && g.heightMax < 2.4 {
-		g.heightMax += 0.1
+	if ebiten.IsKeyPressed(ebiten.KeyX) && g.heightMax < 2.4 {
+		g.heightMax += 0.01
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyS) && g.heightMax > -2.4 {
-		g.heightMax -= 0.1
+	if ebiten.IsKeyPressed(ebiten.KeyC) && g.heightMax > 0.01 {
+		g.heightMax -= 0.01
 	}
 
-	if ebiten.IsKeyPressed(ebiten.KeyC) && g.centerWidth > -3 {
-		g.centerWidth -= 0.1
+	if ebiten.IsKeyPressed(ebiten.KeyA) && g.centerWidth > -3 {
+		g.centerWidth -= 0.01
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyX) && g.centerWidth < 3 {
-		g.centerWidth += 0.1
+	if ebiten.IsKeyPressed(ebiten.KeyD) && g.centerWidth < 3 {
+		g.centerWidth += 0.01
+	}
+
+	if ebiten.IsKeyPressed(ebiten.KeyW) && g.centerVertical > -3 {
+		g.centerVertical -= 0.01
+	}
+	if ebiten.IsKeyPressed(ebiten.KeyS) && g.centerVertical < 3 {
+		g.centerVertical += 0.01
 	}
 
 	if ebiten.IsKeyPressed(ebiten.KeyArrowUp) && g.limit < 1000 {
@@ -58,7 +65,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			if mandelbrot[r*width+c] != 0 {
 				i.Pix[(r*width+c)*4+0] = uint8(mandelbrot[r*width+c])
 				i.Pix[(r*width+c)*4+1] = uint8(mandelbrot[r*width+c] / 2)
-				i.Pix[(r*width+c)*4+2] = uint8(mandelbrot[r*width+c] / 3)
+				i.Pix[(r*width+c)*4+2] = uint8(mandelbrot[r*width+c] * 3)
 			} else {
 				i.Pix[(r*width+c)*4+0] = 0
 				i.Pix[(r*width+c)*4+1] = 0
