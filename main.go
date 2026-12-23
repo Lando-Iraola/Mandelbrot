@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"image"
-	"image/color"
 	"math"
 	"runtime"
 	"sync"
@@ -29,17 +28,17 @@ func (g *Game) Update() error {
 		g.heightMax -= 0.01
 	}
 
-	if ebiten.IsKeyPressed(ebiten.KeyA) && g.centerWidth > -3 {
+	if ebiten.IsKeyPressed(ebiten.KeyA) && g.centerWidth > -1.8 {
 		g.centerWidth -= 0.01
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyD) && g.centerWidth < 3 {
+	if ebiten.IsKeyPressed(ebiten.KeyD) && g.centerWidth < 1.8 {
 		g.centerWidth += 0.01
 	}
 
-	if ebiten.IsKeyPressed(ebiten.KeyW) && g.centerVertical > -3 {
+	if ebiten.IsKeyPressed(ebiten.KeyW) && g.centerVertical > -1.8 {
 		g.centerVertical -= 0.01
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyS) && g.centerVertical < 3 {
+	if ebiten.IsKeyPressed(ebiten.KeyS) && g.centerVertical < 1.8 {
 		g.centerVertical += 0.01
 	}
 
@@ -54,7 +53,6 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	screen.Fill(color.RGBA{0xff, 0, 0, 0xff})
 	width := screen.Bounds().Dx()
 	height := screen.Bounds().Dy()
 
