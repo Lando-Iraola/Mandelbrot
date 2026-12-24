@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"image"
-	"math"
 	"runtime"
 	"sync"
 
@@ -20,32 +19,93 @@ type Game struct {
 	heightMax      float64
 }
 
+type MyColor struct {
+	R uint8
+	G uint8
+	B uint8
+}
+
+var (
+	mainColor MyColor = MyColor{
+		R: 22,
+		G: 34,
+		B: 118,
+	}
+	complementary1 MyColor = MyColor{
+		R: 218,
+		G: 224,
+		B: 240,
+	}
+	complementary2 MyColor = MyColor{
+		R: 179,
+		G: 138,
+		B: 86,
+	}
+	complementary3 MyColor = MyColor{
+		R: 48,
+		G: 152,
+		B: 148,
+	}
+	complementary4 MyColor = MyColor{
+		R: 43,
+		G: 86,
+		B: 194,
+	}
+	complementary5 MyColor = MyColor{
+		R: 41,
+		G: 90,
+		B: 185,
+	}
+
+	background MyColor = MyColor{
+		R: 178,
+		G: 187,
+		B: 228,
+	}
+)
+
 func (g *Game) Update() error {
 	if ebiten.IsKeyPressed(ebiten.KeyX) && g.heightMax < 2.4 {
-		g.heightMax += 0.01
+		g.heightMax *= 1.15
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyC) && g.heightMax > 0.01 {
-		g.heightMax -= 0.01
+	if ebiten.IsKeyPressed(ebiten.KeyC) && g.heightMax >= 0 {
+		g.heightMax *= 0.85
 	}
 
 	if ebiten.IsKeyPressed(ebiten.KeyA) && g.centerWidth > -1.8 {
-		g.centerWidth -= 0.01
+		if g.heightMax < 1 {
+			g.centerWidth *= 0.85
+		} else {
+			g.centerWidth -= 0.01
+		}
 	}
 	if ebiten.IsKeyPressed(ebiten.KeyD) && g.centerWidth < 1.8 {
-		g.centerWidth += 0.01
+		if g.heightMax < 1 {
+			g.centerWidth *= 1.15
+		} else {
+			g.centerWidth += 0.01
+		}
 	}
 
 	if ebiten.IsKeyPressed(ebiten.KeyW) && g.centerVertical > -1.8 {
-		g.centerVertical -= 0.01
+		if g.heightMax < 1 {
+			g.centerVertical *= 0.85
+		} else {
+			g.centerVertical -= 0.01
+		}
 	}
 	if ebiten.IsKeyPressed(ebiten.KeyS) && g.centerVertical < 1.8 {
-		g.centerVertical += 0.01
+		if g.heightMax < 1 {
+			g.centerVertical *= 1.15
+		} else {
+			g.centerVertical += 0.01
+		}
 	}
 
-	if ebiten.IsKeyPressed(ebiten.KeyArrowUp) && g.limit < 1000 {
+	if ebiten.IsKeyPressed(ebiten.KeyArrowUp) && g.limit < 400 {
 		g.limit++
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyArrowDown) && g.limit > 0 {
+	if ebiten.IsKeyPressed(ebiten.KeyArrowDown) && g.limit > 1 {
 		g.limit--
 	}
 
@@ -61,13 +121,40 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	for r := range height {
 		for c := range width {
 			if mandelbrot[r*width+c] != 0 {
-				i.Pix[(r*width+c)*4+0] = uint8(mandelbrot[r*width+c])
-				i.Pix[(r*width+c)*4+1] = uint8(mandelbrot[r*width+c] / 2)
-				i.Pix[(r*width+c)*4+2] = uint8(mandelbrot[r*width+c] * 3)
+
+				var color MyColor
+				//fmt.Printf("v: %v\n", mandelbrot[r*width+c])
+				val := mandelbrot[r*width+c]
+
+				if val >= 100 {
+					color = complementary1
+				} else if val >= 50 {
+					color = mainColor
+				} else if val >= 30 {
+					color = complementary3
+				} else if val >= 10 {
+					color = complementary4
+				} else if val > 0 {
+					color = complementary5
+				} else if val <= -100 {
+					color = complementary4
+				} else if val <= -70 {
+					color = complementary3
+				} else if val <= -20 {
+					color = mainColor
+				} else if val <= -10 {
+					color = complementary1
+				} else {
+					color = complementary2
+				}
+
+				i.Pix[(r*width+c)*4+0] = color.R
+				i.Pix[(r*width+c)*4+1] = color.G
+				i.Pix[(r*width+c)*4+2] = color.B
 			} else {
-				i.Pix[(r*width+c)*4+0] = 0
-				i.Pix[(r*width+c)*4+1] = 0
-				i.Pix[(r*width+c)*4+2] = 0
+				i.Pix[(r*width+c)*4+0] = background.R
+				i.Pix[(r*width+c)*4+1] = background.G
+				i.Pix[(r*width+c)*4+2] = background.B
 			}
 			i.Pix[(r*width+c)*4+3] = 255
 		}
@@ -77,7 +164,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 	screen.DrawImage(ei, nil)
 	msg := fmt.Sprintf("FPS: %0.2f\nTPS: %0.2f\n", ebiten.ActualFPS(), ebiten.ActualTPS())
-	msg += fmt.Sprintf("Window: %0.2f\nHorizontal Center: %0.2f\nVertical Center:%0.2f\nLimit:%v", g.heightMax, g.centerWidth, g.centerVertical, g.limit)
+	msg += fmt.Sprintf("Window: %0.5f\nHorizontal Center: %0.2f\nVertical Center:%0.2f\nLimit:%v", g.heightMax, g.centerWidth, g.centerVertical, g.limit)
 	ebitenutil.DebugPrint(screen, msg)
 }
 
@@ -86,9 +173,9 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeigh
 }
 
 func main() {
-	ebiten.SetWindowSize(640, 480)
+	ebiten.SetWindowSize(1280, 720)
 	ebiten.SetWindowTitle("Hello, World!")
-	if err := ebiten.RunGame(&Game{limit: 200,
+	if err := ebiten.RunGame(&Game{limit: 15,
 		centerWidth:    -0.5,
 		centerVertical: 0,
 		heightMax:      2.4}); err != nil {
@@ -135,23 +222,16 @@ func mand(width, height, limit int, heightMax, centerW, centerV float64) []int {
 					var zi float64 = 0
 
 					for n := range limit {
-						zrn := math.Pow(zr, 2) - math.Pow(zi, 2) + horizontal
+						zrn := (zr * zr) - (zi * zi) + horizontal
 						zi = 2*zr*zi + vertical
 						zr = zrn
-						if math.Pow(zr, 2)+math.Pow(zi, 2) > 4 {
+						if (zr*zr)+(zi*zi) > 4 {
 							mset[row*width+col] = 0
 							break
 						}
 
 						if n == limit-1 {
-							color := math.Mod(zr, 255)
-							if color < 0 {
-								color *= -1
-							}
-
-							color *= 255
-
-							mset[row*width+col] = int(color)
+							mset[row*width+col] = int(zr * 100)
 							break
 						}
 					}
