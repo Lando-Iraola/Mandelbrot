@@ -68,20 +68,20 @@ func (g *Game) Update() error {
 	if ebiten.IsKeyPressed(ebiten.KeyX) && g.heightMax < 2.4 {
 		g.heightMax *= 1.15
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyC) && g.heightMax >= 0 {
+	if ebiten.IsKeyPressed(ebiten.KeyC) && g.heightMax >= 0 && g.heightMax > 0.0000000000001 {
 		g.heightMax *= 0.85
 	}
 
 	if ebiten.IsKeyPressed(ebiten.KeyA) && g.centerWidth > -1.8 {
 		if g.heightMax < 1 {
-			g.centerWidth *= 0.85
+			g.centerWidth -= 0.1 * g.heightMax
 		} else {
 			g.centerWidth -= 0.01
 		}
 	}
 	if ebiten.IsKeyPressed(ebiten.KeyD) && g.centerWidth < 1.8 {
 		if g.heightMax < 1 {
-			g.centerWidth *= 1.15
+			g.centerWidth += 0.1 * g.heightMax
 		} else {
 			g.centerWidth += 0.01
 		}
@@ -89,14 +89,14 @@ func (g *Game) Update() error {
 
 	if ebiten.IsKeyPressed(ebiten.KeyW) && g.centerVertical > -1.8 {
 		if g.heightMax < 1 {
-			g.centerVertical *= 0.85
+			g.centerVertical -= 0.1 * g.heightMax
 		} else {
 			g.centerVertical -= 0.01
 		}
 	}
 	if ebiten.IsKeyPressed(ebiten.KeyS) && g.centerVertical < 1.8 {
 		if g.heightMax < 1 {
-			g.centerVertical *= 1.15
+			g.centerVertical += 0.1 * g.heightMax
 		} else {
 			g.centerVertical += 0.01
 		}
